@@ -1,0 +1,1070 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#1e1e6e">
+<title>Gerenciador_Senhas</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',Tahoma,sans-serif}
+html,body{overflow-x:hidden}
+body{background:linear-gradient(135deg,#0a0a3a 0%,#1e1e6e 50%,#2a2a8a 100%);min-height:100vh;color:#fff;padding:18px}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+@keyframes pulse{0%{transform:scale(1)}50%{transform:scale(1.05)}100%{transform:scale(1)}}
+.error-shake{animation:shake .4s;border-color:#ff5252!important;background:rgba(255,82,82,.2)!important}
+.saved-pulse{animation:pulse .6s}
+
+/* ===== LOGIN / BLOQUEIO ===== */
+#loginScreen{position:fixed;inset:0;display:flex;justify-content:center;align-items:center;background:linear-gradient(135deg,#0a0a3a,#1e1e6e,#2a2a8a);z-index:9999;padding:20px}
+#lockOverlay{position:fixed;inset:0;display:none;justify-content:center;align-items:center;background:rgba(10,10,50,.95);z-index:9998;backdrop-filter:blur(8px);padding:20px}
+.login-box{background:linear-gradient(135deg,#1e1e6e,#4b0082);padding:35px 30px;border-radius:20px;width:100%;max-width:420px;box-shadow:0 20px 60px rgba(0,0,0,.5);border:2px solid rgba(255,215,0,.3);text-align:center}
+.login-box i.logo-i{font-size:3.5em;background:linear-gradient(45deg,#ffd700,#ffeb3b);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;display:block;margin-bottom:8px}
+.login-box h1{background:linear-gradient(45deg,#fff,#ffd700);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;font-size:1.9em;margin-bottom:4px}
+.login-box>p{color:#e0e0e0;font-size:.95em;margin-bottom:15px}
+.login-info{background:rgba(255,215,0,.1);padding:12px;border-radius:8px;margin-bottom:15px;border:1px solid rgba(255,215,0,.3);font-size:.85em;color:#ffd700;text-align:left}
+.lf{width:100%;padding:14px;margin-bottom:14px;border:1px solid rgba(255,215,0,.3);border-radius:10px;background:rgba(10,10,50,.6);color:#fff;font-size:16px;text-align:center;transition:.3s}
+.lf:focus{outline:none;border-color:#ffd700;background:rgba(10,10,50,.9)}
+.lbtn{width:100%;padding:14px;border:none;border-radius:10px;background:linear-gradient(135deg,#ffd700,#ffb700);color:#1e1e6e;font-size:1.05em;font-weight:bold;cursor:pointer;transition:.3s;display:flex;align-items:center;justify-content:center;gap:8px}
+.lbtn:hover{transform:translateY(-2px);box-shadow:0 4px 15px rgba(255,215,0,.4)}
+.lerr{color:#ff5252;margin-top:10px;font-size:.9em;min-height:22px}
+#mainApp{display:none}
+
+/* ===== SAVE INDICATOR ===== */
+.save-status{position:fixed;top:12px;right:12px;background:rgba(34,197,94,.95);color:#fff;padding:8px 16px;border-radius:20px;font-size:.85em;font-weight:600;box-shadow:0 4px 15px rgba(34,197,94,.4);z-index:9997;display:none;border:1px solid #fff;align-items:center;gap:8px}
+.save-status.show{display:flex}
+.save-status i{font-size:1.1em}
+
+/* ===== HEADER ===== */
+.header{background:linear-gradient(135deg,#1e1e6e,#4b0082);padding:18px 20px;border-radius:15px;margin-bottom:18px;display:flex;justify-content:space-between;align-items:center;box-shadow:0 8px 32px rgba(75,0,130,.4);border:1px solid rgba(255,215,0,.3);flex-wrap:wrap;gap:12px}
+.brand{display:flex;align-items:center;gap:15px;flex:1;min-width:0}
+.brand i{font-size:2.3em;background:linear-gradient(45deg,#ffd700,#ffeb3b);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.brand h1{background:linear-gradient(45deg,#fff,#ffd700);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;font-size:1.75em;font-weight:bold;line-height:1.2}
+.brand small{color:#ffd700;font-size:.7em;letter-spacing:2px;font-weight:600;display:block;margin-top:2px}
+.hacts{display:flex;gap:8px;align-items:center;flex-shrink:0}
+.cofre{display:none;align-items:center;gap:8px;background:rgba(255,215,0,.1);padding:8px 14px;border-radius:30px;border:1px solid rgba(255,215,0,.3);font-size:.85em;color:#ffd700}
+
+/* ===== DASHBOARD ===== */
+.dashboard{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:12px;margin-bottom:18px}
+.sc{background:linear-gradient(135deg,rgba(30,30,110,.85),rgba(75,0,130,.85));padding:18px 10px;border-radius:13px;text-align:center;box-shadow:0 4px 15px rgba(0,0,0,.3);border:1px solid rgba(255,215,0,.2);transition:.3s;cursor:pointer;min-height:95px;display:flex;flex-direction:column;justify-content:center;align-items:center}
+.sc:hover{transform:translateY(-3px);border-color:rgba(255,215,0,.6)}
+.sc.active{border-color:#ffd700;box-shadow:0 4px 20px rgba(255,215,0,.4);background:linear-gradient(135deg,rgba(75,0,130,.85),rgba(30,30,110,.85))}
+.sc i{font-size:1.9em;margin-bottom:6px;background:linear-gradient(45deg,#ffd700,#ffeb3b);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.sc .n{font-size:1.85em;font-weight:bold;background:linear-gradient(45deg,#fff,#ffd700);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;line-height:1}
+.sc .l{color:#e0e0e0;margin-top:4px;font-size:.78em}
+
+/* ===== MAIN ===== */
+.main{display:grid;grid-template-columns:380px 1fr;gap:20px}
+.fp,.lp{background:linear-gradient(135deg,rgba(30,30,110,.9),rgba(75,0,130,.9));padding:22px;border-radius:15px;box-shadow:0 8px 32px rgba(0,0,0,.4);border:1px solid rgba(255,215,0,.2)}
+.pt{font-size:1.2em;margin-bottom:16px;padding-bottom:10px;border-bottom:2px solid;border-image:linear-gradient(90deg,#ffd700,transparent) 1;display:flex;align-items:center;gap:10px;color:#fff;flex-wrap:wrap}
+.pt>i{color:#ffd700}
+.pt .a{margin-left:auto;display:flex;gap:7px;flex-wrap:wrap}
+
+/* ===== FORM ===== */
+.fg{margin-bottom:13px}
+.fg label{display:block;margin-bottom:5px;color:#ffd700;font-weight:500;font-size:.85em}
+.fg label i{margin-right:4px}
+.fc{width:100%;padding:11px 13px;border:1px solid rgba(255,215,0,.3);border-radius:8px;background:rgba(10,10,50,.6);color:#fff;font-size:15px;transition:.3s}
+.fc:focus{outline:none;border-color:#ffd700;background:rgba(10,10,50,.9);box-shadow:0 0 10px rgba(255,215,0,.3)}
+.fc option{background:#1e1e6e;color:#fff}
+textarea.fc{resize:vertical;min-height:60px}
+.pw{position:relative}
+.pw .eye{position:absolute;right:14px;top:50%;transform:translateY(-50%);cursor:pointer;color:#ffd700;padding:8px;font-size:1.05em;background:transparent;border:none}
+
+/* ===== BOTÕES ===== */
+.btn{padding:9px 14px;border:none;border-radius:8px;font-size:.9em;cursor:pointer;transition:.3s;display:inline-flex;align-items:center;justify-content:center;gap:7px;font-weight:600;min-height:38px}
+.btn:hover{transform:translateY(-1px)}
+.btn:active{transform:translateY(0)}
+.btn-p{background:linear-gradient(135deg,#ffd700,#ffb700);color:#1e1e6e}
+.btn-p:hover{background:linear-gradient(135deg,#ffeb3b,#ffd700);box-shadow:0 4px 15px rgba(255,215,0,.4)}
+.btn-e{background:linear-gradient(135deg,#00bcd4,#009688);color:#fff;padding:6px 10px;font-size:.8em;min-height:34px}
+.btn-d{background:linear-gradient(135deg,#ff5252,#d32f2f);color:#fff;padding:6px 10px;font-size:.8em;min-height:34px}
+.btn-i{background:transparent;border:1px solid rgba(255,215,0,.5);color:#ffd700}
+.btn-i:hover{background:rgba(255,215,0,.2)}
+.btn-pdf{background:linear-gradient(135deg,#e53935,#b71c1c);color:#fff}
+.btn-xls{background:linear-gradient(135deg,#2e7d32,#1b5e20);color:#fff}
+.btn-pur{background:linear-gradient(135deg,#9c27b0,#6a1b9a);color:#fff}
+
+/* ===== BUSCA ===== */
+.sr{display:flex;gap:9px;margin-bottom:12px;flex-wrap:wrap}
+.sr>*{flex:1;min-width:140px}
+.sr input,.sr select{padding:9px 12px;border:1px solid rgba(255,215,0,.3);border-radius:8px;background:rgba(10,10,50,.6);color:#fff;font-size:14px}
+.sr input:focus,.sr select:focus{outline:none;border-color:#ffd700}
+.exr{display:flex;gap:7px;margin-bottom:14px;flex-wrap:wrap}
+.exr .btn{flex:1}
+
+/* ===== LISTA ===== */
+.els{max-height:600px;overflow-y:auto;padding-right:5px}
+.els::-webkit-scrollbar{width:7px}
+.els::-webkit-scrollbar-track{background:rgba(10,10,50,.5);border-radius:4px}
+.els::-webkit-scrollbar-thumb{background:linear-gradient(#ffd700,#ffb700);border-radius:4px}
+.ec{background:linear-gradient(135deg,rgba(10,10,50,.7),rgba(30,30,110,.7));border:1px solid rgba(255,215,0,.2);border-radius:12px;padding:15px;margin-bottom:12px;transition:.3s}
+.ec:hover{border-color:rgba(255,215,0,.6)}
+.ech{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px}
+.ect{font-size:1.02em;font-weight:bold;display:flex;align-items:center;gap:8px;color:#fff;flex:1;min-width:0}
+.ect>i{color:#ffd700;flex-shrink:0}
+.ecb{background:linear-gradient(135deg,#ffd700,#ffb700);color:#1e1e6e;padding:3px 10px;border-radius:11px;font-size:.78em;font-weight:bold;flex-shrink:0}
+.ecg{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:9px;margin-bottom:12px}
+.ed{display:flex;flex-direction:column;font-size:.86em}
+.ed>label{color:#ffd700;font-size:.78em;margin-bottom:2px}
+.ed>label i{margin-right:3px}
+.ed>span{display:flex;align-items:center;gap:5px;color:#fff;word-break:break-word}
+.ic{cursor:pointer;color:#ffd700;padding:4px;border-radius:5px;font-size:.95em;flex-shrink:0;background:transparent;border:none;transition:.2s}
+.ic:hover{color:#ffeb3b;background:rgba(255,215,0,.15)}
+.ea{display:flex;gap:7px;justify-content:flex-end}
+.ea .btn{flex:1;max-width:115px}
+.empty{text-align:center;padding:35px 15px;color:#e0e0e0}
+.empty i{font-size:3em;color:rgba(255,215,0,.5);margin-bottom:10px;display:block}
+.empty h3{font-size:1.05em;margin-bottom:5px}
+.empty small{font-size:.85em;color:#aaa}
+.fb{background:rgba(255,215,0,.1);padding:10px 13px;border-radius:8px;margin-bottom:12px;border:1px solid rgba(255,215,0,.3);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:.9em}
+
+/* ===== MODAL ===== */
+.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);justify-content:center;align-items:center;z-index:1000;padding:20px;overflow-y:auto}
+.modal.on{display:flex}
+.mb{background:linear-gradient(135deg,#1e1e6e,#4b0082);padding:26px;border-radius:15px;width:100%;max-width:560px;border:2px solid rgba(255,215,0,.3);max-height:88vh;overflow-y:auto;box-shadow:0 8px 32px rgba(0,0,0,.4)}
+.mt{font-size:1.15em;margin-bottom:16px;color:#ffd700;display:flex;align-items:center;gap:9px}
+.mact{display:flex;gap:9px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
+.mact .btn{flex:1;min-width:110px}
+
+.icongrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(48px,1fr));gap:6px;margin-top:7px;max-height:180px;overflow-y:auto;padding:4px}
+.icopt{padding:10px 6px;border:1px solid rgba(255,215,0,.3);border-radius:7px;text-align:center;cursor:pointer;background:rgba(10,10,50,.6);transition:.2s;font-size:1.1em}
+.icopt:hover{background:rgba(255,215,0,.2);border-color:#ffd700}
+.icopt.sel{background:linear-gradient(135deg,#ffd700,#ffb700);color:#1e1e6e;border-color:#ffd700}
+.rr{display:flex;gap:8px;flex-wrap:wrap;margin-top:5px}
+.rdopt{flex:1;min-width:115px;padding:10px 7px;border:1px solid rgba(255,215,0,.3);border-radius:7px;cursor:pointer;background:rgba(10,10,50,.6);transition:.2s;text-align:center;font-size:.83em}
+.rdopt:hover{background:rgba(255,215,0,.15)}
+.rdopt.sel{background:linear-gradient(135deg,#ffd700,#ffb700);color:#1e1e6e;font-weight:bold;border-color:#ffd700}
+.rdopt i{display:block;font-size:1.4em;margin-bottom:3px}
+.clist{max-height:280px;overflow-y:auto;margin-top:10px}
+.ci{display:flex;justify-content:space-between;align-items:center;padding:11px;background:rgba(10,10,50,.6);border:1px solid rgba(255,215,0,.2);border-radius:7px;margin-bottom:6px;gap:9px;flex-wrap:wrap}
+.ci>div:first-child{flex:1;min-width:0}
+.ci i.l{font-size:1.15em;color:#ffd700;margin-right:8px}
+.ci .tact{display:flex;gap:5px}
+
+/* ===== TOAST ===== */
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(110px);background:linear-gradient(135deg,#4b0082,#1e1e6e);color:#fff;padding:13px 22px;border-radius:10px;border:1px solid #ffd700;box-shadow:0 4px 20px rgba(0,0,0,.4);opacity:0;transition:.3s;z-index:9999;max-width:92vw;text-align:center;font-size:.92em}
+.toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+
+/* ===== STORAGE DEBUG ===== */
+.stg-info{background:rgba(10,10,50,.7);padding:12px;border-radius:8px;font-family:monospace;font-size:.78em;color:#0f0;max-height:300px;overflow-y:auto;white-space:pre-wrap;word-break:break-all;border:1px solid rgba(0,255,0,.3)}
+
+/* ===== RESPONSIVO ===== */
+@media(max-width:1100px){
+  .main{grid-template-columns:340px 1fr;gap:16px}
+  body{padding:15px}
+  .sc{padding:14px 8px;min-height:85px}
+  .sc i{font-size:1.7em}.sc .n{font-size:1.6em}.sc .l{font-size:.75em}
+  .brand h1{font-size:1.45em}
+}
+@media(max-width:768px){
+  body{padding:11px;font-size:14px}
+  .header{padding:13px;border-radius:12px;gap:10px}
+  .brand i{font-size:1.8em}.brand h1{font-size:1.25em}.brand small{font-size:.65em;letter-spacing:1.5px}
+  .cofre{display:none}
+  .hacts .btn{padding:8px;font-size:.82em;min-height:36px}
+  .hacts .btn i{margin:0}
+  .main{grid-template-columns:1fr;gap:14px}
+  .fp,.lp{padding:16px;border-radius:12px}
+  .dashboard{grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:9px;margin-bottom:15px}
+  .sc{padding:12px 6px;min-height:75px;border-radius:10px}
+  .sc i{font-size:1.6em;margin-bottom:4px}.sc .n{font-size:1.5em}.sc .l{font-size:.7em}
+  .pt{font-size:1.05em;margin-bottom:13px;padding-bottom:8px}
+  .pt .a .btn{padding:7px;font-size:.78em;min-height:34px}
+  .fg{margin-bottom:11px}.fc{padding:10px 12px;font-size:15px}
+  .btn{font-size:.9em;padding:9px 12px;min-height:40px}
+  .els{max-height:480px}.ec{padding:12px}
+  .ecg{grid-template-columns:1fr;gap:7px}
+  .ea .btn{padding:7px;font-size:.82em}
+  .modal{padding:10px}.mb{padding:16px;border-radius:12px}
+  .mact .btn{flex:1}
+  .icongrid{grid-template-columns:repeat(auto-fill,minmax(42px,1fr));max-height:150px}
+  .rdopt{min-width:90px;padding:8px;font-size:.78em}.rdopt i{font-size:1.2em}
+  .save-status{top:8px;right:8px;font-size:.75em;padding:6px 12px}
+}
+@media(max-width:480px){
+  body{padding:8px;font-size:13px}
+  .header{padding:10px}.brand{gap:8px}.brand i{font-size:1.5em}.brand h1{font-size:1em}
+  .dashboard{grid-template-columns:repeat(2,1fr);gap:7px}
+  .sc{padding:9px 5px;min-height:65px}.sc i{font-size:1.3em}.sc .n{font-size:1.3em}.sc .l{font-size:.66em}
+  .fp,.lp{padding:13px}.ec{padding:10px}.mb{padding:13px}
+}
+</style>
+</head>
+<body>
+
+<!-- ==================== LOGIN ==================== -->
+<div id="loginScreen">
+  <div class="login-box">
+    <i class="fas fa-key logo-i"></i>
+    <h1>Gerenciador_Senhas</h1>
+    <p>Cofre Digital Seguro</p>
+    <div class="login-info" id="loginInfo"></div>
+    <form id="loginForm">
+      <input type="password" class="lf" id="masterPwd" placeholder="🔑 Senha Mestra" required minlength="4">
+      <input type="password" class="lf" id="confirmPwd" placeholder="✅ Confirmar senha" style="display:none">
+      <button type="submit" class="lbtn"><i class="fas fa-lock-open"></i> Entrar</button>
+      <div class="lerr" id="loginError"></div>
+    </form>
+  </div>
+</div>
+
+<!-- ==================== BLOQUEIO ==================== -->
+<div id="lockOverlay">
+  <div class="login-box">
+    <i class="fas fa-lock logo-i"></i>
+    <h1>Bloqueado</h1>
+    <p>Inatividade detectada</p>
+    <form id="lockForm">
+      <input type="password" class="lf" id="unlockPwd" placeholder="🔑 Senha Mestra" required>
+      <button type="submit" class="lbtn"><i class="fas fa-unlock"></i> Desbloquear</button>
+      <div class="lerr" id="lockError"></div>
+    </form>
+  </div>
+</div>
+
+<!-- ==================== APP PRINCIPAL ==================== -->
+<div id="mainApp">
+  <div id="saveStatus" class="save-status"><i class="fas fa-check-circle"></i><span id="saveTxt">Salvo</span></div>
+
+  <div class="header">
+    <div class="brand">
+      <i class="fas fa-key"></i>
+      <div><h1>Gerenciador_Senhas</h1><small>COFRE DIGITAL SEGURO</small></div>
+    </div>
+    <div class="hacts">
+      <span class="cofre"><i class="fas fa-user-shield"></i> Cofre</span>
+      <button class="btn btn-i" onclick="openManageTypes()" title="Tipos"><i class="fas fa-list-check"></i></button>
+      <button class="btn btn-i" onclick="openStorageInfo()" title="Storage"><i class="fas fa-database"></i></button>
+      <button class="btn btn-i" onclick="openChangePwd()" title="Senha"><i class="fas fa-cog"></i></button>
+      <button class="btn btn-i" onclick="lockApp()" title="Bloquear"><i class="fas fa-lock"></i></button>
+    </div>
+  </div>
+
+  <div class="dashboard" id="dashboard"></div>
+
+  <div class="main">
+    <div class="fp">
+      <h2 class="pt"><i class="fas fa-plus-circle"></i> Novo Lançamento</h2>
+      <form id="entryForm" novalidate>
+        <div class="fg">
+          <label><i class="fas fa-tag"></i> Tipo de Lançamento</label>
+          <select id="entryType" class="fc">
+            <option value="">Selecione...</option>
+            <optgroup label="💰 BANCOS" id="optBank"></optgroup>
+            <optgroup label="💧 CONCESSIONÁRIAS" id="optConc"></optgroup>
+            <optgroup label="📧 E-MAILS" id="optEmail"></optgroup>
+            <optgroup label="📱 REDES / STREAMING" id="optSocial"></optgroup>
+            <optgroup label="🇧🇷 GOV.BR" id="optGov"></optgroup>
+            <optgroup label="📦 OUTROS" id="optOther"></optgroup>
+            <optgroup label="⭐ PERSONALIZADOS" id="optCustom"></optgroup>
+            <option value="__NEW__" style="background:#6a1b9a;color:#fff;font-weight:bold">➕ Cadastrar novo tipo...</option>
+          </select>
+        </div>
+
+        <div id="bankFields" style="display:none">
+          <div class="fg"><label>Banco</label><input type="text" id="bankName" class="fc"></div>
+          <div class="fg"><label>Agência</label><input type="text" id="bankAgency" class="fc"></div>
+          <div class="fg"><label>Conta</label><input type="text" id="bankAccount" class="fc"></div>
+          <div class="fg"><label>Senha de Acesso</label><div class="pw"><input type="password" id="entryPwdAcesso" class="fc"><button type="button" class="eye" onclick="togglePwd('entryPwdAcesso',this)"><i class="fas fa-eye"></i></button></div></div>
+          <div class="fg"><label>Senha de Transação</label><div class="pw"><input type="password" id="entryPwdTrans" class="fc"><button type="button" class="eye" onclick="togglePwd('entryPwdTrans',this)"><i class="fas fa-eye"></i></button></div></div>
+          <div class="fg"><label>Senhas Adicionais</label><input type="text" id="entryPwdAdic" class="fc"></div>
+        </div>
+
+        <div id="concFields" style="display:none">
+          <div class="fg"><label>Concessionária</label><input type="text" id="concName" class="fc"></div>
+          <div class="fg"><label>Matrícula</label><input type="text" id="concMatricula" class="fc"></div>
+          <div class="fg"><label>Senha</label><div class="pw"><input type="password" id="concPwd" class="fc"><button type="button" class="eye" onclick="togglePwd('concPwd',this)"><i class="fas fa-eye"></i></button></div></div>
+        </div>
+
+        <div id="genericFields">
+          <div class="fg"><label>Título / Nome</label><input type="text" id="entryTitle" class="fc"></div>
+          <div class="fg"><label>Login / Usuário</label><input type="text" id="entryLogin" class="fc"></div>
+          <div class="fg"><label>Senha</label><div class="pw"><input type="password" id="entryPassword" class="fc"><button type="button" class="eye" onclick="togglePwd('entryPassword',this)"><i class="fas fa-eye"></i></button></div></div>
+          <div class="fg"><label>Observações</label><textarea id="entryNotes" class="fc" rows="2"></textarea></div>
+        </div>
+        <button type="submit" class="btn btn-p" style="width:100%;margin-top:10px"><i class="fas fa-save"></i> Salvar</button>
+      </form>
+    </div>
+
+    <div class="lp">
+      <h2 class="pt">
+        <i class="fas fa-list"></i> Lançamentos
+        <div class="a">
+          <button class="btn btn-pdf" onclick="exportPDF()"><i class="fas fa-file-pdf"></i> PDF</button>
+          <button class="btn btn-xls" onclick="exportExcel()"><i class="fas fa-file-excel"></i> Excel</button>
+          <button class="btn btn-i" onclick="exportJSON()" title="Backup"><i class="fas fa-file-code"></i></button>
+        </div>
+      </h2>
+      <div class="sr">
+        <input type="text" id="searchInput" placeholder="🔍 Buscar..." onkeyup="renderList()">
+        <select id="filterType" onchange="renderList()"><option value="">Todas categorias</option></select>
+      </div>
+      <div class="els" id="entryList"></div>
+    </div>
+  </div>
+
+  <div class="modal" id="newTypeModal">
+    <div class="mb">
+      <h2 class="mt"><i class="fas fa-plus-circle"></i> Cadastrar Novo Tipo</h2>
+      <form id="newTypeForm">
+        <input type="hidden" id="editTypeKey">
+        <div class="fg"><label>Nome do Tipo</label><input type="text" id="newTypeName" class="fc" placeholder="Ex: Wi-Fi Casa"></div>
+        <div class="fg"><label>Escolha um Ícone</label>
+          <div class="icongrid" id="iconGrid"></div>
+          <input type="hidden" id="selectedIcon" value="fa-lock">
+        </div>
+        <div class="fg"><label>Tipo de Campos</label>
+          <div class="rr">
+            <div class="rdopt sel" data-value="generic" onclick="pickField(this)"><i class="fas fa-key"></i>Genérico</div>
+            <div class="rdopt" data-value="bank" onclick="pickField(this)"><i class="fas fa-university"></i>Banco</div>
+            <div class="rdopt" data-value="conc" onclick="pickField(this)"><i class="fas fa-tint"></i>Concess.</div>
+          </div>
+          <input type="hidden" id="selectedFieldType" value="generic">
+        </div>
+        <div id="newTypeError" style="color:#ff5252;font-size:.85em;margin-top:5px"></div>
+        <div class="mact">
+          <button type="button" class="btn btn-i" onclick="closeNewType()">Cancelar</button>
+          <button type="submit" class="btn btn-p"><i class="fas fa-save"></i> Cadastrar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal" id="manageTypesModal">
+    <div class="mb">
+      <h2 class="mt"><i class="fas fa-list-check"></i> Tipos Personalizados</h2>
+      <p style="color:#e0e0e0;font-size:.88em;margin-bottom:12px">Gerencie os tipos que você criou.</p>
+      <div id="customTypesManager"></div>
+      <div class="mact">
+        <button type="button" class="btn btn-pur" onclick="closeManageTypes();openNewType()"><i class="fas fa-plus"></i> Novo</button>
+        <button type="button" class="btn btn-i" onclick="closeManageTypes()">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="editModal">
+    <div class="mb">
+      <h2 class="mt"><i class="fas fa-pen"></i> Editar Lançamento</h2>
+      <form id="editForm" novalidate>
+        <input type="hidden" id="editId">
+        <div class="fg"><label>Tipo</label><select id="editType" class="fc"></select></div>
+        <div id="editBankFields" style="display:none">
+          <div class="fg"><label>Banco</label><input type="text" id="editBankName" class="fc"></div>
+          <div class="fg"><label>Agência</label><input type="text" id="editBankAgency" class="fc"></div>
+          <div class="fg"><label>Conta</label><input type="text" id="editBankAccount" class="fc"></div>
+          <div class="fg"><label>Senha de Acesso</label><input type="password" id="editPwdAcesso" class="fc"></div>
+          <div class="fg"><label>Senha de Transação</label><input type="password" id="editPwdTrans" class="fc"></div>
+          <div class="fg"><label>Senhas Adicionais</label><input type="text" id="editPwdAdic" class="fc"></div>
+        </div>
+        <div id="editConcFields" style="display:none">
+          <div class="fg"><label>Concessionária</label><input type="text" id="editConcName" class="fc"></div>
+          <div class="fg"><label>Matrícula</label><input type="text" id="editConcMatricula" class="fc"></div>
+          <div class="fg"><label>Senha</label><input type="password" id="editConcPwd" class="fc"></div>
+        </div>
+        <div id="editGenericFields">
+          <div class="fg"><label>Título</label><input type="text" id="editTitle" class="fc"></div>
+          <div class="fg"><label>Login</label><input type="text" id="editLogin" class="fc"></div>
+          <div class="fg"><label>Senha</label><div class="pw"><input type="password" id="editPassword" class="fc"><button type="button" class="eye" onclick="togglePwd('editPassword',this)"><i class="fas fa-eye"></i></button></div></div>
+          <div class="fg"><label>Observações</label><textarea id="editNotes" class="fc" rows="2"></textarea></div>
+        </div>
+        <div class="mact">
+          <button type="button" class="btn btn-i" onclick="closeModal()">Cancelar</button>
+          <button type="submit" class="btn btn-p"><i class="fas fa-save"></i> Salvar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal" id="pwdModal">
+    <div class="mb">
+      <h2 class="mt"><i class="fas fa-cog"></i> Trocar Senha Mestra</h2>
+      <form id="changePwdForm">
+        <div class="fg"><label>Senha Atual</label><input type="password" id="currentPwd" class="fc"></div>
+        <div class="fg"><label>Nova Senha</label><input type="password" id="newPwd" class="fc"></div>
+        <div class="fg"><label>Confirmar</label><input type="password" id="confirmNewPwd" class="fc"></div>
+        <div id="pwdError" style="color:#ff5252;font-size:.85em;margin-top:5px"></div>
+        <div class="mact">
+          <button type="button" class="btn btn-i" onclick="closePwdModal()">Cancelar</button>
+          <button type="submit" class="btn btn-p">Atualizar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal" id="storageModal">
+    <div class="mb">
+      <h2 class="mt"><i class="fas fa-database"></i> Conteúdo do LocalStorage</h2>
+      <p style="color:#e0e0e0;font-size:.85em;margin-bottom:10px">Estes são os dados salvos no navegador:</p>
+      <div id="storageInfo" class="stg-info"></div>
+      <div class="mact">
+        <button type="button" class="btn btn-d" onclick="clearAll()" title="Apagar tudo"><i class="fas fa-trash"></i> Apagar Tudo</button>
+        <button type="button" class="btn btn-i" onclick="closeStorageInfo()">Fechar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const STORAGE_KEYS={
+  entries:'gerenciador_entries',
+  types:'gerenciador_custom_types',
+  hash:'gerenciador_master_hash'
+};
+
+const DEFAULT_TYPES={
+  bradesco:{label:'Bradesco',icon:'fa-university',category:'banco',fields:'bank',defaultBank:'Bradesco'},
+  bb:{label:'Banco do Brasil',icon:'fa-university',category:'banco',fields:'bank',defaultBank:'Banco do Brasil'},
+  itau:{label:'Itaú',icon:'fa-university',category:'banco',fields:'bank',defaultBank:'Itaú'},
+  c6:{label:'Banco C6',icon:'fa-university',category:'banco',fields:'bank',defaultBank:'C6'},
+  picpay:{label:'PicPay',icon:'fa-mobile-screen',category:'banco',fields:'bank',defaultBank:'PicPay'},
+  mercadopago:{label:'Mercado Pago',icon:'fa-mobile-screen',category:'banco',fields:'bank',defaultBank:'Mercado Pago'},
+  santander:{label:'Santander',icon:'fa-university',category:'banco',fields:'bank',defaultBank:'Santander'},
+  nubank:{label:'Nubank',icon:'fa-mobile-screen',category:'banco',fields:'bank',defaultBank:'Nubank'},
+  caixa:{label:'Caixa',icon:'fa-university',category:'banco',fields:'bank',defaultBank:'Caixa'},
+  bancooutros:{label:'Outros Bancos',icon:'fa-university',category:'banco',fields:'bank'},
+  aguas:{label:'Águas de Manaus',icon:'fa-tint',category:'concessionaria',fields:'conc',defaultConc:'Águas de Manaus'},
+  energia:{label:'Amazonas Energia',icon:'fa-bolt',category:'concessionaria',fields:'conc',defaultConc:'Amazonas Energia'},
+  vivo:{label:'Vivo',icon:'fa-mobile',category:'concessionaria',fields:'conc',defaultConc:'Vivo'},
+  concoutros:{label:'Outras Concessionárias',icon:'fa-tint',category:'concessionaria',fields:'conc'},
+  email:{label:'E-mail',icon:'fa-envelope',category:'email',fields:'generic'},
+  social:{label:'Rede Social',icon:'fa-share-nodes',category:'social',fields:'generic'},
+  streaming:{label:'Streaming',icon:'fa-film',category:'streaming',fields:'generic'},
+  govbr:{label:'Gov.br',icon:'fa-landmark',category:'gov',fields:'generic'},
+  outros:{label:'Outros',icon:'fa-box',category:'outros',fields:'generic'}
+};
+const CATS={banco:'💰 BANCOS',concessionaria:'💧 CONCESSIONÁRIAS',email:'📧 E-MAILS',social:'📱 REDES SOCIAIS',streaming:'🎬 STREAMING',gov:'🇧🇷 GOV.BR',outros:'📦 OUTROS',custom:'⭐ PERSONALIZADOS'};
+const CATS_S={banco:'Bancos',concessionaria:'Concessionárias',email:'E-mails',social:'Redes Sociais',streaming:'Streaming',gov:'Gov.br',outros:'Outros',custom:'Personalizados'};
+const CAT_I={banco:'fa-university',concessionaria:'fa-tint',email:'fa-envelope',social:'fa-share-nodes',streaming:'fa-film',gov:'fa-landmark',outros:'fa-box',custom:'fa-star'};
+const ICONS=['fa-lock','fa-key','fa-user','fa-university','fa-mobile','fa-mobile-screen','fa-envelope','fa-share-nodes','fa-film','fa-tint','fa-bolt','fa-globe','fa-credit-card','fa-briefcase','fa-graduation-cap','fa-hospital','fa-shopping-cart','fa-coins','fa-wallet','fa-id-card','fa-fingerprint','fa-shield','fa-cloud','fa-server','fa-database','fa-code','fa-gamepad','fa-music','fa-camera','fa-book','fa-plane','fa-car','fa-home','fa-bell','fa-landmark'];
+
+let entries=[];
+let customTypes={};
+let inactivityTimer=null;
+let catFilter='';
+
+function saveStorage(key,data){
+  try{
+    localStorage.setItem(key,JSON.stringify(data));
+    console.log('✅ Salvo em localStorage:',key);
+    return true;
+  }catch(e){
+    console.error('❌ Erro ao salvar:',e);
+    toast('❌ Erro ao salvar! Storage cheio ou desabilitado.');
+    return false;
+  }
+}
+
+function loadStorage(key,defaultValue){
+  try{
+    const raw=localStorage.getItem(key);
+    if(!raw)return defaultValue;
+    const parsed=JSON.parse(raw);
+    console.log('📂 Carregado de localStorage:',key);
+    return parsed;
+  }catch(e){
+    console.error('❌ Erro ao carregar:',e);
+    return defaultValue;
+  }
+}
+
+function showSaveIndicator(label){
+  const el=document.getElementById('saveStatus');
+  const txt=document.getElementById('saveTxt');
+  if(!el||!txt)return;
+  txt.textContent='✅ '+label+' • '+new Date().toLocaleTimeString('pt-BR');
+  el.classList.add('show');
+  el.classList.add('saved-pulse');
+  setTimeout(()=>el.classList.remove('saved-pulse'),600);
+  setTimeout(()=>el.classList.remove('show'),3500);
+}
+
+async function hashPassword(pwd){
+  try{
+    const enc=new TextEncoder().encode(pwd);
+    const buf=await crypto.subtle.digest('SHA-256',enc);
+    return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
+  }catch(e){
+    console.error('❌ Erro no hash:',e);
+    return null;
+  }
+}
+
+async function setupLoginScreen(){
+  const stored=loadStorage(STORAGE_KEYS.hash,null);
+  const info=document.getElementById('loginInfo');
+  const cf=document.getElementById('confirmPwd');
+  if(!stored){
+    info.innerHTML='<i class="fas fa-info-circle"></i> <b>Primeira vez?</b> Crie sua senha mestra (mín. 4 caracteres).';
+    cf.style.display='block';cf.required=true;
+  }else{
+    info.innerHTML='<i class="fas fa-lock"></i> Digite sua senha mestra para acessar.';
+    cf.style.display='none';cf.required=false;
+  }
+}
+
+document.getElementById('loginForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const pwd=document.getElementById('masterPwd').value;
+  const cf=document.getElementById('confirmPwd').value;
+  const err=document.getElementById('loginError');
+  const stored=loadStorage(STORAGE_KEYS.hash,null);
+  const hashed=await hashPassword(pwd);
+  if(!hashed){err.textContent='❌ Erro no sistema!';return;}
+  if(!stored){
+    if(pwd!==cf){err.textContent='❌ Senhas não coincidem!';return;}
+    if(pwd.length<4){err.textContent='❌ Mínimo 4 caracteres!';return;}
+    if(saveStorage(STORAGE_KEYS.hash,hashed)){
+      loadApp();
+      showSaveIndicator('Senha mestra criada');
+    }
+  }else{
+    if(hashed===stored){loadApp();}
+    else{err.textContent='❌ Senha incorreta!';document.getElementById('masterPwd').value='';}
+  }
+});
+
+function loadApp(){
+  console.log('🚀 Carregando aplicativo...');
+  entries=loadStorage(STORAGE_KEYS.entries,[]);
+  customTypes=loadStorage(STORAGE_KEYS.types,{});
+  fillDropdowns();
+  document.getElementById('loginScreen').style.display='none';
+  document.getElementById('mainApp').style.display='block';
+  renderDashboard();
+  renderList();
+  resetInactivity();
+  console.log('✅ App carregado! Entradas:',entries.length,'Tipos custom:',Object.keys(customTypes).length);
+}
+
+function lockApp(){
+  document.getElementById('lockOverlay').style.display='flex';
+  document.getElementById('unlockPwd').value='';
+  document.getElementById('lockError').textContent='';
+  clearTimeout(inactivityTimer);
+}
+document.getElementById('lockForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const pwd=document.getElementById('unlockPwd').value;
+  const stored=loadStorage(STORAGE_KEYS.hash,null);
+  const hashed=await hashPassword(pwd);
+  if(hashed===stored){
+    document.getElementById('lockOverlay').style.display='none';
+    resetInactivity();
+    toast('🔓 Desbloqueado!');
+  }else{
+    document.getElementById('lockError').textContent='❌ Senha incorreta!';
+  }
+});
+function resetInactivity(){
+  clearTimeout(inactivityTimer);
+  inactivityTimer=setTimeout(lockApp,3*60*1000);
+}
+['click','keydown','mousemove','touchstart'].forEach(ev=>document.addEventListener(ev,resetInactivity));
+
+function openChangePwd(){
+  document.getElementById('pwdModal').classList.add('on');
+  ['currentPwd','newPwd','confirmNewPwd'].forEach(i=>document.getElementById(i).value='');
+  document.getElementById('pwdError').textContent='';
+}
+function closePwdModal(){document.getElementById('pwdModal').classList.remove('on');}
+document.getElementById('changePwdForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const c=document.getElementById('currentPwd').value;
+  const n=document.getElementById('newPwd').value;
+  const cf=document.getElementById('confirmNewPwd').value;
+  const err=document.getElementById('pwdError');
+  if(!c||!n||!cf){err.textContent='❌ Preencha tudo!';return;}
+  const stored=loadStorage(STORAGE_KEYS.hash,null);
+  const hashed=await hashPassword(c);
+  if(hashed!==stored){err.textContent='❌ Senha atual incorreta!';return;}
+  if(n!==cf){err.textContent='❌ Não coincidem!';return;}
+  if(n.length<4){err.textContent='❌ Mínimo 4 caracteres!';return;}
+  if(saveStorage(STORAGE_KEYS.hash,await hashPassword(n))){
+    closePwdModal();showSaveIndicator('Senha alterada');toast('🔑 Senha atualizada!');
+  }
+});
+
+function openStorageInfo(){
+  const info=document.getElementById('storageInfo');
+  const arr=loadStorage(STORAGE_KEYS.entries,[]);
+  const types=loadStorage(STORAGE_KEYS.types,{});
+  const data={
+    entradas:arr,
+    tipos_customizados:types,
+    senha_hash_existe:loadStorage(STORAGE_KEYS.hash,null)!==null,
+    total_entradas:arr.length,
+    total_tipos:Object.keys(types).length
+  };
+  info.textContent=JSON.stringify(data,null,2);
+  document.getElementById('storageModal').classList.add('on');
+}
+function closeStorageInfo(){document.getElementById('storageModal').classList.remove('on');}
+function clearAll(){
+  if(confirm('⚠️ Isso APAGARÁ TODOS os dados salvos. Continuar?')){
+    localStorage.removeItem(STORAGE_KEYS.entries);
+    localStorage.removeItem(STORAGE_KEYS.types);
+    customTypes={};entries=[];
+    fillDropdowns();renderDashboard();renderList();
+    closeStorageInfo();
+    toast('🗑️ Tudo apagado!');
+  }
+}
+
+function getAllTypes(){return{...DEFAULT_TYPES,...customTypes};}
+function meta(k){return getAllTypes()[k]||{label:k,icon:'fa-key',category:'outros',fields:'generic'};}
+
+function fillDropdowns(){
+  const all=getAllTypes();
+  ['optBank','optConc','optEmail','optSocial','optGov','optOther','optCustom'].forEach(id=>{
+    const g=document.getElementById(id);if(g)g.innerHTML='';
+  });
+  Object.entries(all).forEach(([k,t])=>{
+    const o=document.createElement('option');o.value=k;o.textContent=t.label;
+    const grp={'banco':'optBank','concessionaria':'optConc','email':'optEmail','social':'optSocial','streaming':'optSocial','gov':'optGov','outros':'optOther','custom':'optCustom'}[t.category];
+    if(grp){const g=document.getElementById(grp);if(g)g.appendChild(o);}
+  });
+  const f=document.getElementById('filterType');
+  f.innerHTML='<option value="">Todas categorias</option>';
+  ['banco','concessionaria','email','social','gov','outros','custom'].forEach(cat=>{
+    const og=document.createElement('optgroup');og.label=CATS[cat]||cat;
+    Object.entries(all).filter(([,t])=>t.category===cat).forEach(([k,t])=>{
+      const o=document.createElement('option');o.value=k;o.textContent=t.label;og.appendChild(o);
+    });
+    if(og.children.length)f.appendChild(og);
+  });
+  const e=document.getElementById('editType');e.innerHTML='';
+  Object.entries(all).forEach(([k,t])=>{const o=document.createElement('option');o.value=k;o.textContent=t.label;e.appendChild(o);});
+}
+
+function buildIconGrid(){
+  const g=document.getElementById('iconGrid');
+  g.innerHTML=ICONS.map(i=>`<div class="icopt" data-icon="${attr(i)}" onclick="pickIcon(this)"><i class="fas ${attr(i)}"></i></div>`).join('');
+  const lockIc=g.querySelector('[data-icon="fa-lock"]');
+  if(lockIc)lockIc.classList.add('sel');
+}
+function pickIcon(el){
+  document.querySelectorAll('.icopt').forEach(e=>e.classList.remove('sel'));
+  el.classList.add('sel');
+  document.getElementById('selectedIcon').value=el.dataset.icon;
+}
+function pickField(el){
+  document.querySelectorAll('.rdopt').forEach(e=>e.classList.remove('sel'));
+  el.classList.add('sel');
+  document.getElementById('selectedFieldType').value=el.dataset.value;
+}
+function attr(s){return String(s).replace(/"/g,'&quot;');}
+
+document.getElementById('entryType').addEventListener('change',function(){
+  if(this.value==='__NEW__'){openNewType();this.value='';return;}
+  toggleFields(this.value);
+});
+document.getElementById('editType').addEventListener('change',function(){toggleEditFields(this.value);});
+
+function openNewType(k=null){
+  document.getElementById('newTypeModal').classList.add('on');
+  document.getElementById('newTypeError').textContent='';
+  document.getElementById('editTypeKey').value=k||'';
+  buildIconGrid();
+  if(k&&customTypes[k]){
+    const t=customTypes[k];
+    document.getElementById('newTypeName').value=t.label;
+    document.querySelectorAll('.icopt').forEach(e=>e.classList.remove('sel'));
+    const ic=document.querySelector(`[data-icon="${attr(t.icon)}"]`);
+    if(ic){ic.classList.add('sel');document.getElementById('selectedIcon').value=t.icon;}
+    document.querySelectorAll('.rdopt').forEach(e=>e.classList.remove('sel'));
+    const ft=document.querySelector(`[data-value="${t.fields}"]`);
+    if(ft){ft.classList.add('sel');document.getElementById('selectedFieldType').value=t.fields;}
+  }else{
+    document.getElementById('newTypeName').value='';
+  }
+}
+function closeNewType(){document.getElementById('newTypeModal').classList.remove('on');}
+
+document.getElementById('newTypeForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const n=document.getElementById('newTypeName').value.trim();
+  const ic=document.getElementById('selectedIcon').value;
+  const f=document.getElementById('selectedFieldType').value;
+  const err=document.getElementById('newTypeError');
+  const ek=document.getElementById('editTypeKey').value;
+  if(!n){err.textContent='❌ Informe um nome!';return;}
+  const all=getAllTypes();
+  const fk=ek||'custom_'+Date.now();
+  for(const[k,t]of Object.entries(all)){
+    if(k!==ek&&t.label.toLowerCase()===n.toLowerCase()){err.textContent='❌ Nome já existe!';return;}
+  }
+  customTypes[fk]={label:n,icon:ic,fields:f,category:'custom'};
+  if(ek)delete customTypes[ek];
+  if(saveStorage(STORAGE_KEYS.types,customTypes)){
+    closeNewType();fillDropdowns();renderDashboard();renderList();
+    showSaveIndicator('Tipo salvo');toast(ek?'✏️ Atualizado!':'⭐ "'+n+'" cadastrado!');
+  }
+});
+
+function openManageTypes(){
+  const c=document.getElementById('customTypesManager');
+  const ks=Object.keys(customTypes);
+  if(!ks.length)c.innerHTML='<div class="empty"><i class="fas fa-folder-open"></i><h3>Nenhum tipo personalizado</h3><small>Clique em "Novo" abaixo</small></div>';
+  else c.innerHTML='<div class="clist">'+ks.map(k=>{
+    const t=customTypes[k];
+    const fl={bank:'🏦',conc:'💧',generic:'🔑'}[t.fields];
+    const ct=entries.filter(e=>e.type===k).length;
+    return `<div class="ci"><div><i class="fas ${attr(t.icon)} l"></i><strong>${escapeHtml(t.label)}</strong><br><small style="color:#ffd700">${fl} • ${ct} lançamentos</small></div><div class="tact"><button class="btn btn-e" onclick="closeManageTypes();setTimeout(()=>openNewType('${k}'),100)"><i class="fas fa-pen"></i></button><button class="btn btn-d" onclick="delType('${k}')"><i class="fas fa-trash"></i></button></div></div>`;
+  }).join('')+'</div>';
+  document.getElementById('manageTypesModal').classList.add('on');
+}
+function closeManageTypes(){document.getElementById('manageTypesModal').classList.remove('on');}
+function delType(k){
+  let m=`Excluir "${customTypes[k].label}"?`;
+  if(entries.some(e=>e.type===k))m+='\nLançamentos vão para "Outros".';
+  if(confirm(m)){
+    entries.forEach(e=>{if(e.type===k)e.type='outros';});
+    saveStorage(STORAGE_KEYS.entries,entries);
+    delete customTypes[k];
+    saveStorage(STORAGE_KEYS.types,customTypes);
+    fillDropdowns();openManageTypes();renderDashboard();renderList();
+    toast('🗑️ Excluído!');
+  }
+}
+
+function toggleFields(t){
+  const m=t?meta(t):{fields:'generic'};
+  const b=document.getElementById('bankFields');
+  const c=document.getElementById('concFields');
+  const g=document.getElementById('genericFields');
+  b.style.display='none';c.style.display='none';g.style.display='block';
+  if(m.fields==='bank'){
+    b.style.display='block';g.style.display='none';
+    if(m.defaultBank){const bn=document.getElementById('bankName');if(!bn.value)bn.value=m.defaultBank;}
+  }else if(m.fields==='conc'){
+    c.style.display='block';g.style.display='none';
+    if(m.defaultConc){const cn=document.getElementById('concName');if(!cn.value)cn.value=m.defaultConc;}
+  }
+}
+function toggleEditFields(t){
+  const m=t?meta(t):{fields:'generic'};
+  const b=document.getElementById('editBankFields');
+  const c=document.getElementById('editConcFields');
+  const g=document.getElementById('editGenericFields');
+  b.style.display='none';c.style.display='none';g.style.display='block';
+  if(m.fields==='bank'){b.style.display='block';g.style.display='none';}
+  else if(m.fields==='conc'){c.style.display='block';g.style.display='none';}
+}
+
+function shake(f){f.classList.add('error-shake');setTimeout(()=>f.classList.remove('error-shake'),500);f.focus();}
+
+document.getElementById('entryForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const t=document.getElementById('entryType').value;
+  if(!t){shake(document.getElementById('entryType'));toast('⚠️ Selecione um tipo!');return;}
+  const m=meta(t);
+  const en={id:Date.now(),type:t,createdAt:new Date().toISOString()};
+  if(m.fields==='bank'){
+    const b=document.getElementById('bankName').value.trim();
+    if(!b){shake(document.getElementById('bankName'));toast('⚠️ Informe o banco!');return;}
+    en.bankName=b;
+    en.bankAgency=document.getElementById('bankAgency').value.trim();
+    en.bankAccount=document.getElementById('bankAccount').value.trim();
+    en.login='Ag: '+en.bankAgency+' / C/C: '+en.bankAccount;
+    en.pwdAcesso=document.getElementById('entryPwdAcesso').value;
+    en.pwdTrans=document.getElementById('entryPwdTrans').value;
+    en.pwdAdic=document.getElementById('entryPwdAdic').value;
+    en.title=b;en.notes='';
+  }else if(m.fields==='conc'){
+    const cn=document.getElementById('concName').value.trim()||m.defaultConc||m.label;
+    const c=document.getElementById('concMatricula').value.trim();
+    if(!c){shake(document.getElementById('concMatricula'));toast('⚠️ Informe a matrícula!');return;}
+    en.concName=cn;en.concMatricula=c;en.title=cn;
+    en.login='Matrícula: '+c;en.password=document.getElementById('concPwd').value;en.notes='';
+  }else{
+    const t1=document.getElementById('entryTitle').value.trim();
+    const l=document.getElementById('entryLogin').value.trim();
+    const p=document.getElementById('entryPassword').value;
+    if(!t1){shake(document.getElementById('entryTitle'));toast('⚠️ Informe o título!');return;}
+    if(!l){shake(document.getElementById('entryLogin'));toast('⚠️ Informe o login!');return;}
+    if(!p){shake(document.getElementById('entryPassword'));toast('⚠️ Informe a senha!');return;}
+    en.title=t1;en.login=l;en.password=p;en.notes=document.getElementById('entryNotes').value||'';
+  }
+  entries.push(en);
+  if(saveStorage(STORAGE_KEYS.entries,entries)){
+    e.target.reset();
+    toggleFields('');
+    renderList();
+    renderDashboard();
+    showSaveIndicator('Lançamento salvo');
+    toast('✅ Salvo em "'+m.label+'"!');
+  }else{
+    entries.pop();
+    toast('❌ Falha ao salvar! Tente novamente.');
+  }
+});
+
+function renderDashboard(){
+  const cats=['banco','concessionaria','email','social','gov','outros','custom'];
+  const d=document.getElementById('dashboard');
+  let h=`<div class="sc ${catFilter===''?'active':''}" onclick="filterCat('')"><i class="fas fa-vault"></i><div class="n">${entries.length}</div><div class="l">Total Geral</div></div>`;
+  cats.forEach(c=>{
+    const ct=entries.filter(e=>meta(e.type).category===c).length;
+    h+=`<div class="sc ${catFilter===c?'active':''}" onclick="filterCat('${c}')"><i class="fas ${CAT_I[c]}"></i><div class="n">${ct}</div><div class="l">${CATS_S[c]}${ct>0?'':' (vazio)'}</div></div>`;
+  });
+  d.innerHTML=h;
+}
+
+function filterCat(c){catFilter=c;document.getElementById('filterType').value='';renderDashboard();renderList();}
+
+function renderList(){
+  const list=document.getElementById('entryList');
+  const s=document.getElementById('searchInput').value.toLowerCase();
+  const f=document.getElementById('filterType').value;
+  const arr=entries.filter(e=>{
+    const ms=!s||(e.title||'').toLowerCase().includes(s)||(e.login||'').toLowerCase().includes(s)||(e.bankName||e.concName||'').toLowerCase().includes(s)||(e.concMatricula||'').includes(s);
+    let mf=true;
+    if(catFilter)mf=meta(e.type).category===catFilter;
+    else if(f)mf=e.type===f;
+    return ms&&mf;
+  });
+  let h='';
+  if(catFilter)h+=`<div class="fb"><span><i class="fas fa-filter"></i> Filtrando: <b>${CATS_S[catFilter]}</b> (${arr.length})</span><button class="btn btn-i" onclick="filterCat('')" style="padding:4px 9px;font-size:.8em"><i class="fas fa-times"></i> Limpar</button></div>`;
+
+  if(!arr.length){
+    h+=`<div class="empty"><i class="fas fa-folder-open"></i><h3>${entries.length===0?'Nenhum lançamento ainda':'Nada encontrado'}</h3><small>${entries.length===0?'Use o formulário ao lado para começar':'Tente outra busca ou filtro'}</small></div>`;
+  }else{
+    h+=arr.map(en=>{
+      const m=meta(en.type);
+      const d=buildEntryDetails(en,m);
+      return `<div class="ec"><div class="ech"><div class="ect"><i class="fas ${attr(m.icon)}"></i>${escapeHtml(en.title)}</div><span class="ecb">${escapeHtml(m.label)}</span></div><div class="ecg">${d}</div><div class="ea"><button class="btn btn-e" onclick="openEdit(${en.id})"><i class="fas fa-pen"></i> Editar</button><button class="btn btn-d" onclick="delEntry(${en.id})"><i class="fas fa-trash"></i> Excluir</button></div></div>`;
+    }).join('');
+  }
+  list.innerHTML=h;
+}
+
+function buildEntryDetails(en,m){
+  let x='';
+  if(m.fields==='bank'){
+    x+=`<div class="ed"><label><i class="fas fa-building"></i> Banco</label><span>${escapeHtml(en.bankName||'-')}</span></div>`;
+    x+=`<div class="ed"><label><i class="fas fa-code-branch"></i> AG/C/C</label><span>${escapeHtml((en.bankAgency||'-')+' / '+(en.bankAccount||'-'))}</span></div>`;
+    x+=`<div class="ed"><label><i class="fas fa-sign-in-alt"></i> Pwd Acesso</label><span>${maskPwd(en.pwdAcesso)}</span></div>`;
+    if(en.pwdTrans)x+=`<div class="ed"><label><i class="fas fa-exchange-alt"></i> Pwd Transação</label><span>${maskPwd(en.pwdTrans)}</span></div>`;
+    if(en.pwdAdic)x+=`<div class="ed" style="grid-column:1/-1"><label><i class="fas fa-key"></i> Adicionais</label><span>${escapeHtml(en.pwdAdic)}</span></div>`;
+  }else if(m.fields==='conc'){
+    x+=`<div class="ed"><label><i class="fas fa-building"></i> Conc.</label><span>${escapeHtml(en.concName||'-')}</span></div>`;
+    x+=`<div class="ed"><label><i class="fas fa-id-card"></i> Matrícula</label><span>${escapeHtml(en.concMatricula||'-')}</span></div>`;
+    x+=`<div class="ed"><label><i class="fas fa-key"></i> Senha</label><span>${maskPwd(en.password)}</span></div>`;
+  }else{
+    x+=`<div class="ed"><label><i class="fas fa-user"></i> Login</label><span>${escapeHtml(en.login||'-')}</span></div>`;
+    x+=`<div class="ed"><label><i class="fas fa-key"></i> Senha</label><span>${maskPwd(en.password)}</span></div>`;
+    if(en.notes)x+=`<div class="ed" style="grid-column:1/-1"><label><i class="fas fa-sticky-note"></i> Obs</label><span>${escapeHtml(en.notes)}</span></div>`;
+  }
+  return x;
+}
+
+// ✅ FUNÇÃO maskPwd ATUALIZADA COM ÍCONE DE OLHO
+function maskPwd(p){
+  if(!p)return '<em style="color:#888">vazio</em>';
+  const safeP=String(p).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/'/g,'&#39;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const uid='mp_'+Math.random().toString(36).slice(2,9);
+  return `<span data-pwd="${safeP}" id="${uid}" style="cursor:pointer" onclick="rev(this)" title="Toque/clique para ver">••••••••</span> <button class="ic" onclick="toggleReveal('${uid}')" title="Mostrar/Ocultar senha"><i class="fas fa-eye"></i></button> <button class="ic" onclick="cp('${attr(p)}')" title="Copiar"><i class="fas fa-copy"></i></button>`;
+}
+
+function rev(s){
+  if(s.dataset.shown){
+    s.textContent='••••••••';
+    delete s.dataset.shown;
+  }else{
+    s.textContent=s.dataset.pwd;
+    s.dataset.shown='1';
+  }
+}
+
+// ✅ FUNÇÃO NOVA: alterna olho e mostra/oculta senha
+function toggleReveal(uid){
+  const span=document.getElementById(uid);
+  if(!span)return;
+  rev(span);
+  const btn=span.nextElementSibling;
+  if(btn){
+    const ic=btn.querySelector('i');
+    if(ic){
+      if(span.dataset.shown){ic.classList.replace('fa-eye','fa-eye-slash');}
+      else{ic.classList.replace('fa-eye-slash','fa-eye');}
+    }
+  }
+}
+
+function togglePwd(id,el){
+  const i=document.getElementById(id);
+  if(!i)return;
+  if(i.type==='password'){
+    i.type='text';
+    const icon=el.querySelector('i');
+    if(icon)icon.classList.replace('fa-eye','fa-eye-slash');
+  }else{
+    i.type='password';
+    const icon=el.querySelector('i');
+    if(icon)icon.classList.replace('fa-eye-slash','fa-eye');
+  }
+}
+
+function cp(t){navigator.clipboard.writeText(t).then(()=>toast('📋 Copiado!')).catch(()=>toast('❌ Erro ao copiar'));}
+
+function delEntry(id){
+  if(confirm('⚠️ Excluir este lançamento?')){
+    entries=entries.filter(e=>e.id!==id);
+    if(saveStorage(STORAGE_KEYS.entries,entries)){
+      renderList();renderDashboard();
+      showSaveIndicator('Excluído');toast('🗑️ Excluído!');
+    }
+  }
+}
+
+function openEdit(id){
+  const en=entries.find(e=>e.id===id);
+  if(!en){toast('❌ Lançamento não encontrado');return;}
+  document.getElementById('editId').value=id;
+  document.getElementById('editType').value=en.type;
+  toggleEditFields(en.type);
+  const m=meta(en.type);
+  if(m.fields==='bank'){
+    document.getElementById('editBankName').value=en.bankName||'';
+    document.getElementById('editBankAgency').value=en.bankAgency||'';
+    document.getElementById('editBankAccount').value=en.bankAccount||'';
+    document.getElementById('editPwdAcesso').value=en.pwdAcesso||'';
+    document.getElementById('editPwdTrans').value=en.pwdTrans||'';
+    document.getElementById('editPwdAdic').value=en.pwdAdic||'';
+  }else if(m.fields==='conc'){
+    document.getElementById('editConcName').value=en.concName||'';
+    document.getElementById('editConcMatricula').value=en.concMatricula||'';
+    document.getElementById('editConcPwd').value=en.password||'';
+  }else{
+    document.getElementById('editTitle').value=en.title||'';
+    document.getElementById('editLogin').value=en.login||'';
+    document.getElementById('editPassword').value=en.password||'';
+    document.getElementById('editNotes').value=en.notes||'';
+  }
+  document.getElementById('editModal').classList.add('on');
+}
+function closeModal(){document.getElementById('editModal').classList.remove('on');}
+
+document.getElementById('editForm').addEventListener('submit',function(e){
+  e.preventDefault();
+  const id=parseInt(document.getElementById('editId').value);
+  const i=entries.findIndex(e=>e.id===id);
+  if(i<0){toast('❌ Erro: lançamento não encontrado');return;}
+  const t=document.getElementById('editType').value;
+  const m=meta(t);
+  entries[i].type=t;
+  if(m.fields==='bank'){
+    entries[i].bankName=document.getElementById('editBankName').value;
+    entries[i].bankAgency=document.getElementById('editBankAgency').value;
+    entries[i].bankAccount=document.getElementById('editBankAccount').value;
+    entries[i].login='Ag: '+entries[i].bankAgency+' / C/C: '+entries[i].bankAccount;
+    entries[i].pwdAcesso=document.getElementById('editPwdAcesso').value;
+    entries[i].pwdTrans=document.getElementById('editPwdTrans').value;
+    entries[i].pwdAdic=document.getElementById('editPwdAdic').value;
+    entries[i].title=entries[i].bankName;
+  }else if(m.fields==='conc'){
+    entries[i].concName=document.getElementById('editConcName').value;
+    entries[i].concMatricula=document.getElementById('editConcMatricula').value;
+    entries[i].login='Matrícula: '+entries[i].concMatricula;
+    entries[i].password=document.getElementById('editConcPwd').value;
+    entries[i].title=entries[i].concName;
+  }else{
+    entries[i].title=document.getElementById('editTitle').value;
+    entries[i].login=document.getElementById('editLogin').value;
+    entries[i].password=document.getElementById('editPassword').value;
+    entries[i].notes=document.getElementById('editNotes').value;
+  }
+  if(saveStorage(STORAGE_KEYS.entries,entries)){
+    closeModal();renderList();renderDashboard();
+    showSaveIndicator('Atualizado');toast('✏️ Atualizado!');
+  }
+});
+
+function exportPDF(){
+  if(!entries.length){toast('⚠️ Nada para exportar!');return;}
+  try{
+    const{jsPDF}=window.jspdf;
+    const doc=new jsPDF();
+    doc.setFillColor(30,30,110);doc.rect(0,0,210,30,'F');
+    doc.setTextColor(255,215,0);doc.setFontSize(20);doc.setFont('helvetica','bold');
+    doc.text('Gerenciador_Senhas - Backup',14,15);
+    doc.setFontSize(10);doc.setTextColor(255,255,255);
+    doc.text('Gerado: '+new Date().toLocaleString('pt-BR')+' | Total: '+entries.length,14,24);
+    let y=40;doc.setTextColor(0,0,0);
+    const g={};
+    entries.forEach(e=>{const c=meta(e.type).category;if(!g[c])g[c]=[];g[c].push(e);});
+    Object.entries(g).forEach(([c,l])=>{
+      if(y>240){doc.addPage();y=20;}
+      doc.setFontSize(14);doc.setFont('helvetica','bold');doc.setTextColor(75,0,130);
+      doc.text('▶ '+CATS[c],14,y);y+=6;
+      const rows=l.map(e=>{
+        const m=meta(e.type);
+        if(m.fields==='bank')return[e.bankName,e.bankAgency+'/'+e.bankAccount,'Ac: '+e.pwdAcesso,'Tr: '+e.pwdTrans,e.pwdAdic||'-'];
+        if(m.fields==='conc')return[e.concName,'Mat: '+e.concMatricula,e.password,'-','-'];
+        return[e.title,e.login,e.password,'-',e.notes||'-'];
+      });
+      doc.autoTable({startY:y,head:[['Descricao','Login/Mat','Senha','Senha 2','Outros']],body:rows,headStyles:{fillColor:[75,0,130],textColor:[255,215,0]},styles:{fontSize:8}});
+      y=doc.lastAutoTable.finalY+8;
+    });
+    doc.save('gerenciador_senhas_'+new Date().toISOString().split('T')[0]+'.pdf');
+    toast('📄 PDF gerado!');
+  }catch(e){console.error(e);toast('❌ Erro ao gerar PDF');}
+}
+
+function exportExcel(){
+  if(!entries.length){toast('⚠️ Nada!');return;}
+  try{
+    const d=entries.map(e=>{const m=meta(e.type);return{Tipo:m.label,Categoria:CATS[m.category],Titulo:e.title,'Banco/Conc':e.bankName||e.concName||'','AG/Mat':e.bankAgency||e.concMatricula||'',Conta:e.bankAccount||'',Login:e.login,Senha:e.password||e.pwdAcesso,'Senha Trans':e.pwdTrans||'','Senhas Adic':e.pwdAdic||e.notes||''};});
+    const wb=XLSX.utils.book_new();
+    const ws=XLSX.utils.json_to_sheet(d);
+    ws['!cols']=[{wch:18},{wch:18},{wch:25},{wch:20},{wch:15},{wch:10},{wch:25},{wch:15},{wch:15},{wch:25}];
+    XLSX.utils.book_append_sheet(wb,ws,'Senhas');
+    const s=[['Gerenciador_Senhas - Resumo'],[''],['Total',entries.length]];
+    Object.entries(entries.reduce((a,e)=>{const c=meta(e.type).category;a[c]=(a[c]||0)+1;return a;},{})).forEach(([k,v])=>s.push([CATS[k],v]));
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(s),'Resumo');
+    XLSX.writeFile(wb,'gerenciador_senhas_'+new Date().toISOString().split('T')[0]+'.xlsx');
+    toast('📊 Excel gerado!');
+  }catch(e){console.error(e);toast('❌ Erro ao gerar Excel');}
+}
+
+function exportJSON(){
+  const b=new Blob([JSON.stringify({exportedAt:new Date().toISOString(),customTypes,entries},null,2)],{type:'application/json'});
+  const u=URL.createObjectURL(b);
+  const a=document.createElement('a');a.href=u;a.download='gerenciador_senhas_'+new Date().toISOString().split('T')[0]+'.json';a.click();
+  setTimeout(()=>URL.revokeObjectURL(u),1000);
+  toast('💾 JSON exportado!');
+}
+
+function toast(m){
+  const t=document.getElementById('toast');
+  if(!t)return;
+  t.textContent=m;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2500);
+}
+
+function escapeHtml(t){
+  if(t===null||t===undefined)return'';
+  return String(t)
+    .replace(/&/g,'&amp;')
+    .replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;')
+    .replace(/'/g,'&#39;');
+}
+
+console.log('🎬 Inicializando Gerenciador_Senhas...');
+console.log('📦 LocalStorage disponível:',typeof localStorage!=='undefined');
+
+setupLoginScreen();
+fillDropdowns();
+console.log('✅ Pronto para uso!');
+</script>
+</body>
+</html>
